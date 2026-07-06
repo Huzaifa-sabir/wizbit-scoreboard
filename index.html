@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wizbit Scoreboard</title>
+<style>
+  :root { --navy:#0f3460; --navy2:#16213e; --bg:#1a1a2e; --accent:#e94560; --green:#2ecc71; --amber:#f4a900; --text:#eaeaea; --muted:#9aa5b8; --card:#16213e; --line:#2a3655; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Segoe UI',Arial,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; padding-bottom:60px; }
+  header { background:var(--navy); padding:18px 20px; display:flex; flex-wrap:wrap; gap:14px; align-items:center; justify-content:space-between; border-bottom:3px solid var(--accent); }
+  header h1 { font-size:20px; letter-spacing:1px; } header h1 span { color:var(--accent); }
+  .hstats { display:flex; gap:18px; flex-wrap:wrap; }
+  .hstat { text-align:center; } .hstat .v { font-size:20px; font-weight:bold; color:#fff; } .hstat .l { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; }
+  nav { display:flex; gap:6px; padding:12px 20px; flex-wrap:wrap; background:var(--navy2); }
+  nav button { background:transparent; border:1px solid var(--line); color:var(--muted); padding:8px 16px; border-radius:20px; cursor:pointer; font-size:13px; }
+  nav button.active { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:bold; }
+  main { padding:20px; max-width:1100px; margin:0 auto; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:16px; }
+  .card h2 { font-size:15px; margin-bottom:12px; color:#fff; } .card h2 em { color:var(--accent); font-style:normal; }
+  .muted { color:var(--muted); font-size:12px; }
+  .task { display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:8px; cursor:pointer; user-select:none; }
+  .task:hover { background:rgba(255,255,255,.04); }
+  .task input { width:18px; height:18px; accent-color:var(--accent); cursor:pointer; }
+  .task.done label { text-decoration:line-through; color:var(--muted); }
+  .task label { cursor:pointer; font-size:14px; flex:1; }
+  .task .tgt { font-size:11px; color:var(--accent); font-weight:bold; white-space:nowrap; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:16px; } @media(max-width:800px){ .cols{grid-template-columns:1fr;} }
+  .progressbar { height:8px; background:var(--line); border-radius:4px; overflow:hidden; margin:8px 0 4px; }
+  .progressbar div { height:100%; background:var(--green); transition:width .3s; }
+  .datebar { display:flex; gap:10px; align-items:center; margin-bottom:14px; flex-wrap:wrap; }
+  input[type=date] { background:var(--navy2); border:1px solid var(--line); color:var(--text); padding:7px 10px; border-radius:8px; }
+  .badge { display:inline-block; padding:3px 10px; border-radius:12px; font-size:11px; font-weight:bold; }
+  .b-green { background:rgba(46,204,113,.15); color:var(--green); } .b-red { background:rgba(233,69,96,.15); color:var(--accent); } .b-amber { background:rgba(244,169,0,.15); color:var(--amber); } .b-grey { background:rgba(154,165,184,.15); color:var(--muted); }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  th { background:var(--navy); padding:8px 6px; text-align:center; font-size:10px; text-transform:uppercase; letter-spacing:.4px; position:sticky; top:0; }
+  td { border:1px solid var(--line); padding:4px; text-align:center; }
+  td.wk { font-weight:bold; color:var(--accent); white-space:nowrap; }
+  td input { width:100%; min-width:42px; background:transparent; border:none; color:var(--text); text-align:center; font-size:12px; padding:4px 2px; }
+  td input:focus { outline:1px solid var(--accent); border-radius:4px; background:var(--navy2); }
+  td.calc { color:var(--amber); font-weight:bold; }
+  .tablewrap { overflow-x:auto; }
+  .gate { display:flex; gap:12px; align-items:flex-start; padding:12px; border:1px solid var(--line); border-radius:10px; margin-bottom:10px; }
+  .gate .gd { min-width:70px; text-align:center; } .gate .gd .d { font-size:16px; font-weight:bold; color:#fff; } .gate .gd .m { font-size:10px; color:var(--muted); }
+  .gate .gc { flex:1; } .gate .gc b { font-size:13px; } .gate .gc p { font-size:12px; color:var(--muted); margin-top:3px; }
+  .gate select { background:var(--navy2); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:5px; font-size:12px; }
+  .flag { padding:10px 12px; border-left:4px solid var(--accent); background:rgba(233,69,96,.08); border-radius:6px; margin-bottom:8px; font-size:13px; }
+  .flag.ok { border-left-color:var(--green); background:rgba(46,204,113,.06); }
+  .btn { background:var(--accent); color:#fff; border:none; padding:9px 18px; border-radius:8px; cursor:pointer; font-size:13px; font-weight:bold; }
+  .btn.ghost { background:transparent; border:1px solid var(--line); color:var(--muted); }
+  .toolbar { display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
+  .rules li { font-size:13px; margin:8px 0 8px 18px; color:var(--text); }
+  .streakflame { color:var(--amber); }
+  footer { text-align:center; padding:20px; color:var(--muted); font-size:11px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>WIZBIT <span>SCOREBOARD</span></h1>
+  <div class="hstats">
+    <div class="hstat"><div class="v" id="hDay">–</div><div class="l">Day of 91</div></div>
+    <div class="hstat"><div class="v" id="hStreak">–</div><div class="l">Streak 🔥</div></div>
+    <div class="hstat"><div class="v" id="hContacted">–</div><div class="l">Contacted</div></div>
+    <div class="hstat"><div class="v" id="hReplies">–</div><div class="l">Replies</div></div>
+    <div class="hstat"><div class="v" id="hClients">–</div><div class="l">Clients</div></div>
+    <div class="hstat"><div class="v" id="hGate">–</div><div class="l">Next gate</div></div>
+  </div>
+</header>
+<nav>
+  <button class="active" data-tab="today">✅ Today</button>
+  <button data-tab="weekly">📊 Weekly Table</button>
+  <button data-tab="gates">🚩 Gates</button>
+  <button data-tab="flags">⚠️ Red Flags</button>
+  <button data-tab="rules">📜 Rules</button>
+</nav>
+<main>
+
+<section id="tab-today">
+  <div class="card">
+    <div class="datebar">
+      <b>Daily minimums for:</b> <input type="date" id="dayPicker">
+      <span class="muted">(weekdays only — weekends don't count against you)</span>
+    </div>
+    <div class="cols">
+      <div>
+        <h2>HANZALLA — <em>Prospecting Engine</em> <span class="muted">~40 min</span></h2>
+        <div id="tasksH"></div>
+        <div class="progressbar"><div id="pbH"></div></div><div class="muted" id="ptH"></div>
+      </div>
+      <div>
+        <h2>HUZAIFA — <em>Conversation Engine</em> <span class="muted">~40 min</span></h2>
+        <div id="tasksZ"></div>
+        <div class="progressbar"><div id="pbZ"></div></div><div class="muted" id="ptZ"></div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Huzaifa — weekly (not daily)</h2>
+    <ul class="rules">
+      <li>2 LinkedIn posts (ideas: LINKEDIN_PLAYBOOK Part 6)</li>
+      <li>2 mystery-shop enquiries on top-20 dream agencies (log response times)</li>
+      <li>1 new 50-prospect email batch every 2 weeks (EMAIL_TEMPLATE.PDF Seq 2 &amp; 4, A/B)</li>
+      <li>Friday: withdraw LinkedIn invites older than 3 weeks + fill the Weekly Table together</li>
+    </ul>
+  </div>
+</section>
+
+<section id="tab-weekly" style="display:none">
+  <div class="card">
+    <h2>Weekly Scoreboard <span class="muted">— fill every Friday. Targets/wk: 50 prospects · 50 invites · 25 emails · 2 posts · 2 shops</span></h2>
+    <div class="tablewrap">
+    <table id="wkTable">
+      <thead><tr>
+        <th>Wk</th><th>Dates</th><th>Prospects<br>logged</th><th>Invites<br>sent</th><th>Invite<br>accepts</th><th>Accept<br>%</th><th>Emails<br>sent</th><th>Email<br>replies</th><th>DM<br>replies</th><th>Reply<br>%</th><th>Calls</th><th>Demos</th><th>Clients</th><th>MRR $</th><th>Mins hit<br>(days/5)</th>
+      </tr></thead>
+      <tbody></tbody>
+      <tfoot><tr id="wkTotals"></tr></tfoot>
+    </table>
+    </div>
+    <p class="muted" style="margin-top:8px">Accept% and Reply% auto-calculate. "Mins hit" auto-fills from the Today tab (both founders complete = 1 day). Judge weeks by INPUT columns — replies are not in your control, inputs are.</p>
+  </div>
+</section>
+
+<section id="tab-gates" style="display:none">
+  <div class="card"><h2>Milestone Gates</h2><div id="gatesList"></div></div>
+</section>
+
+<section id="tab-flags" style="display:none">
+  <div class="card"><h2>Red-Flag Check <span class="muted">— auto-evaluated from your data, review every Friday</span></h2><div id="flagsList"></div></div>
+</section>
+
+<section id="tab-rules" style="display:none">
+  <div class="card">
+    <h2>The Math</h2>
+    <ul class="rules">
+      <li>~3–5% of contacted prospects reply → <b>150–200 fresh prospects/month</b> = 4–6 real conversations</li>
+      <li>4–6 conversations/month → 1–2 demos → <b>1 client every 4–8 weeks</b></li>
+      <li>Client #1 by early October requires the machine at full speed from Week 1</li>
+      <li>10/day beats 50/Friday — consistency IS the strategy (and keeps LinkedIn from restricting you)</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>The Rules</h2>
+    <ul class="rules">
+      <li><b>1.</b> What isn't logged didn't happen. Log daily — 2 minutes — not from memory on Friday.</li>
+      <li><b>2.</b> Never judge a week by replies (not in your control). Judge it by inputs (fully in your control).</li>
+      <li><b>3.</b> No new tools, no new ideas, no offer rewrites before the Week-5 gate (Aug 8). The machine needs 4 clean weeks of data first.</li>
+      <li><b>4.</b> One founder slipping = the other calls it the same day. That's the job of a co-founder.</li>
+      <li><b>5.</b> Quit only on empty tables, never on full ones — pipelines pay late.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Data</h2>
+    <p class="muted">Data is saved in THIS browser (localStorage). To sync between founders or devices: Export → send the file on WhatsApp → Import on the other device. Do it at the Friday review.</p>
+    <div class="toolbar">
+      <button class="btn" id="btnExport">⬇ Export data</button>
+      <button class="btn ghost" id="btnImport">⬆ Import data</button>
+      <input type="file" id="fileImport" accept=".json" style="display:none">
+      <button class="btn ghost" id="btnReset">Reset all</button>
+    </div>
+  </div>
+</section>
+
+</main>
+<footer>WIZBIT · 13-week sprint · Jul 7 – Oct 3, 2026 · Client #1 by October or we find out why</footer>
+
+<script>
+const START = new Date('2026-07-07T00:00:00');
+const KEY = 'wizbit-scoreboard-v1';
+const TASKS_H = [
+  {id:'h1', label:'New prospects found & logged in tracking sheet', tgt:'10'},
+  {id:'h2', label:'Orbit actions: follows, views, likes, real comments', tgt:'10'},
+  {id:'h3', label:'LinkedIn invites sent (after warm-up week)', tgt:'10'},
+  {id:'h4', label:'Verified emails added to next batch list', tgt:'5'},
+];
+const TASKS_Z = [
+  {id:'z1', label:'Checked Instantly + LinkedIn inbox (morning AND evening)', tgt:'2×'},
+  {id:'z2', label:'Replied to every prospect response within 30 min', tgt:'<30m'},
+  {id:'z3', label:'All follow-up DMs due today sent (Msg 2/3/4 timing)', tgt:'100%'},
+  {id:'z4', label:'Commented on 3 prospect posts', tgt:'3'},
+];
+const GATES = [
+  {d:'2026-07-11', t:'Week 1 gate', desc:'Demo video recorded & uploaded. Hanzalla profile done + warm-up running. Batch-1 emails 3–4 delivered.', miss:'Nothing else matters until these exist.'},
+  {d:'2026-07-25', t:'Week 3 gate', desc:'Batch 2 launched (new sequences). Hanzalla at full 10/day invites. First 4 mystery shops logged.', miss:'Volume problem — fix inputs, not copy.'},
+  {d:'2026-08-08', t:'Week 5 gate', desc:'≥300 total contacted. ≥8 total replies. ≥2 calls taken.', miss:'If replies <4 with good opens: offer problem → switch to audit-hook angle.'},
+  {d:'2026-09-05', t:'Week 9 gate', desc:'First client closed OR ≥2 hot deals in negotiation.', miss:'Full strategy review with this scoreboard: pricing, market, channel.'},
+  {d:'2026-10-03', t:'Week 13 gate', desc:'Client #1 delivering + case study collecting. Price raised for client #2.', miss:'If the table is FULL and green — do not quit. Pipelines pay late. Quit only on empty tables.'},
+];
+const WEEKS = []; (function(){ for(let i=0;i<13;i++){ const s=new Date(START); s.setDate(s.getDate()+i*7); const e=new Date(s); e.setDate(e.getDate()+4); WEEKS.push({n:i+1,start:s,end:e}); }})();
+const WCOLS = ['prospects','invites','accepts','emails','ereplies','dmreplies','calls','demos','clients','mrr'];
+
+let db = load();
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY))||{daily:{},weekly:{},gates:{}}; }catch(e){ return {daily:{},weekly:{},gates:{}}; } }
+function save(){ localStorage.setItem(KEY, JSON.stringify(db)); refreshHeader(); }
+function fmt(d){ return d.toISOString().slice(0,10); }
+function fmtShort(d){ return d.toLocaleDateString('en-GB',{day:'numeric',month:'short'}); }
+
+// ---- Tabs
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active')); b.classList.add('active');
+  document.querySelectorAll('main > section').forEach(s=>s.style.display='none');
+  document.getElementById('tab-'+b.dataset.tab).style.display='';
+  if(b.dataset.tab==='weekly') buildWeekly(); if(b.dataset.tab==='gates') buildGates(); if(b.dataset.tab==='flags') buildFlags();
+});
+
+// ---- Today
+const dayPicker = document.getElementById('dayPicker');
+dayPicker.value = fmt(new Date());
+dayPicker.onchange = buildToday;
+function dayComplete(dateStr){ const d=db.daily[dateStr]; if(!d) return false; return TASKS_H.every(t=>d[t.id]) && TASKS_Z.every(t=>d[t.id]); }
+function buildTasks(el, tasks, dateStr){
+  el.innerHTML='';
+  tasks.forEach(t=>{
+    const done = !!(db.daily[dateStr]&&db.daily[dateStr][t.id]);
+    const div=document.createElement('div'); div.className='task'+(done?' done':'');
+    div.innerHTML=`<input type="checkbox" ${done?'checked':''}><label>${t.label}</label><span class="tgt">${t.tgt}/day</span>`;
+    div.querySelector('input').onchange=(e)=>{ db.daily[dateStr]=db.daily[dateStr]||{}; db.daily[dateStr][t.id]=e.target.checked; save(); buildToday(); };
+    el.appendChild(div);
+  });
+}
+function buildToday(){
+  const ds=dayPicker.value;
+  buildTasks(document.getElementById('tasksH'), TASKS_H, ds);
+  buildTasks(document.getElementById('tasksZ'), TASKS_Z, ds);
+  const d=db.daily[ds]||{};
+  const ch=TASKS_H.filter(t=>d[t.id]).length, cz=TASKS_Z.filter(t=>d[t.id]).length;
+  document.getElementById('pbH').style.width=(ch/TASKS_H.length*100)+'%';
+  document.getElementById('pbZ').style.width=(cz/TASKS_Z.length*100)+'%';
+  document.getElementById('ptH').textContent=ch+'/'+TASKS_H.length+(ch===TASKS_H.length?' — Hanzalla done ✅':'');
+  document.getElementById('ptZ').textContent=cz+'/'+TASKS_Z.length+(cz===TASKS_Z.length?' — Huzaifa done ✅':'');
+}
+
+// ---- Weekly
+function weekDays5(w){ let n=0; for(let i=0;i<5;i++){ const d=new Date(w.start); d.setDate(d.getDate()+i); if(dayComplete(fmt(d))) n++; } return n; }
+function buildWeekly(){
+  const tb=document.querySelector('#wkTable tbody'); tb.innerHTML='';
+  WEEKS.forEach(w=>{
+    const row=db.weekly[w.n]||{};
+    const acc = row.invites>0 ? Math.round(row.accepts/row.invites*100)+'%' : '–';
+    const contacted=(+row.emails||0)+(+row.invites||0);
+    const replies=(+row.ereplies||0)+(+row.dmreplies||0);
+    const rr = contacted>0 ? Math.round(replies/contacted*100)+'%' : '–';
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td class="wk">${w.n}</td><td class="wk">${fmtShort(w.start)}–${fmtShort(w.end)}</td>`
+      + tdIn(w.n,'prospects',row) + tdIn(w.n,'invites',row) + tdIn(w.n,'accepts',row)
+      + `<td class="calc">${acc}</td>` + tdIn(w.n,'emails',row) + tdIn(w.n,'ereplies',row) + tdIn(w.n,'dmreplies',row)
+      + `<td class="calc">${rr}</td>` + tdIn(w.n,'calls',row) + tdIn(w.n,'demos',row) + tdIn(w.n,'clients',row) + tdIn(w.n,'mrr',row)
+      + `<td class="calc">${weekDays5(w)}/5</td>`;
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll('input').forEach(inp=>inp.onchange=()=>{ const {wk,f}=inp.dataset; db.weekly[wk]=db.weekly[wk]||{}; db.weekly[wk][f]=inp.value===''?'':+inp.value; save(); buildWeekly(); });
+  const t=totals();
+  document.getElementById('wkTotals').innerHTML=`<td colspan="2"><b>TOTALS</b></td><td>${t.prospects}</td><td>${t.invites}</td><td>${t.accepts}</td><td class="calc">${t.invites>0?Math.round(t.accepts/t.invites*100)+'%':'–'}</td><td>${t.emails}</td><td>${t.ereplies}</td><td>${t.dmreplies}</td><td class="calc">${t.contacted>0?Math.round(t.replies/t.contacted*100)+'%':'–'}</td><td>${t.calls}</td><td>${t.demos}</td><td><b>${t.clients}</b></td><td><b>${t.mrr}</b></td><td></td>`;
+}
+function tdIn(wk,f,row){ return `<td><input type="number" min="0" data-wk="${wk}" data-f="${f}" value="${row[f]??''}" placeholder="·"></td>`; }
+function totals(){ const t={prospects:0,invites:0,accepts:0,emails:0,ereplies:0,dmreplies:0,calls:0,demos:0,clients:0,mrr:0}; Object.values(db.weekly).forEach(r=>WCOLS.forEach(c=>t[c]+=(+r[c]||0))); t.contacted=t.emails+t.invites; t.replies=t.ereplies+t.dmreplies; return t; }
+
+// ---- Gates
+function buildGates(){
+  const el=document.getElementById('gatesList'); el.innerHTML='';
+  const today=new Date();
+  GATES.forEach((g,i)=>{
+    const gd=new Date(g.d+'T23:59:59');
+    const st=db.gates[i]||'';
+    let badge = st==='pass'?'<span class="badge b-green">PASSED ✅</span>' : st==='fail'?'<span class="badge b-red">MISSED ✖</span>' : (gd<today?'<span class="badge b-amber">DUE — mark it</span>':'<span class="badge b-grey">'+Math.ceil((gd-today)/86400000)+' days left</span>');
+    const div=document.createElement('div'); div.className='gate';
+    div.innerHTML=`<div class="gd"><div class="d">${fmtShort(gd)}</div><div class="m">${g.t}</div></div>
+      <div class="gc"><b>${g.desc}</b><p><b style="color:var(--accent)">If missed:</b> ${g.miss}</p>${badge}</div>
+      <select data-i="${i}"><option value="">— status —</option><option value="pass" ${st==='pass'?'selected':''}>Passed</option><option value="fail" ${st==='fail'?'selected':''}>Missed</option></select>`;
+    div.querySelector('select').onchange=(e)=>{ db.gates[e.target.dataset.i]=e.target.value; save(); buildGates(); };
+    el.appendChild(div);
+  });
+}
+
+// ---- Flags
+function buildFlags(){
+  const el=document.getElementById('flagsList'); el.innerHTML=''; const t=totals(); const flags=[];
+  const lastFilled = WEEKS.filter(w=>db.weekly[w.n]&&Object.values(db.weekly[w.n]).some(v=>v!==''&&v!==null));
+  if(t.invites>=20){ const a=t.accepts/t.invites*100; flags.push(a<30?['bad',`Invite acceptance ${Math.round(a)}% (<30%) — targeting/profile problem. PAUSE invites, fix per playbook, resume at half volume.`]:['ok',`Invite acceptance ${Math.round(a)}% — healthy (target 40%+).`]); }
+  if(t.contacted>=50){ const r=t.replies/t.contacted*100; flags.push(r<2?['bad',`Reply rate ${r.toFixed(1)}% across ${t.contacted} contacted — if opens are good (60%+), this is an OFFER problem: switch to audit-hook angle. Don't increase volume.`]:['ok',`Reply rate ${r.toFixed(1)}% — within/above cold outreach norms.`]); }
+  // consistency: last 2 elapsed weeks days/5
+  const elapsed = WEEKS.filter(w=>w.end<new Date());
+  const lastTwo = elapsed.slice(-2);
+  if(lastTwo.length===2){ const d=lastTwo.map(weekDays5); flags.push((d[0]<=3&&d[1]<=3)?['bad',`Daily minimums hit only ${d[0]}/5 and ${d[1]}/5 the last two weeks — the real killer. Cut targets in HALF but never to zero. Say it out loud at review: "we are choosing Trajectory A." Then choose again.`]:['ok',`Consistency last two weeks: ${d[0]}/5 and ${d[1]}/5.`]); }
+  const emptyWeeks = elapsed.filter(w=>!db.weekly[w.n]||!Object.values(db.weekly[w.n]).some(v=>v!==''&&v!==null));
+  if(emptyWeeks.length>=2) flags.push(['bad',`${emptyWeeks.length} elapsed weeks have no data logged (weeks ${emptyWeeks.map(w=>w.n).join(', ')}). Rule 1: what isn't logged didn't happen.`]);
+  if(t.clients>0) flags.push(['ok',`🎉 ${t.clients} client(s), $${t.mrr} MRR — collect case-study numbers NOW and raise prices for the next close.`]);
+  if(!flags.length) flags.push(['ok','Not enough data yet — log this week and check back Friday.']);
+  flags.forEach(([k,txt])=>{ const d=document.createElement('div'); d.className='flag'+(k==='ok'?' ok':''); d.textContent=txt; el.appendChild(d); });
+}
+
+// ---- Header
+function refreshHeader(){
+  const today=new Date(); const day=Math.max(0,Math.min(91,Math.floor((today-START)/86400000)+1));
+  document.getElementById('hDay').textContent=day;
+  let streak=0; const d=new Date(today); if(!dayComplete(fmt(d))) d.setDate(d.getDate()-1);
+  while(streak<91){ const dow=d.getDay(); if(dow!==0&&dow!==6){ if(dayComplete(fmt(d))) streak++; else break; } d.setDate(d.getDate()-1); }
+  document.getElementById('hStreak').textContent=streak;
+  const t=totals();
+  document.getElementById('hContacted').textContent=t.contacted;
+  document.getElementById('hReplies').textContent=t.replies;
+  document.getElementById('hClients').textContent=t.clients;
+  const ng=GATES.find((g,i)=>!db.gates[i]&&new Date(g.d)>=today);
+  document.getElementById('hGate').textContent = ng? Math.ceil((new Date(ng.d+'T23:59:59')-today)/86400000)+'d' : '—';
+}
+
+// ---- Export / Import / Reset
+document.getElementById('btnExport').onclick=()=>{ const b=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='wizbit-scoreboard-'+fmt(new Date())+'.json'; a.click(); };
+document.getElementById('btnImport').onclick=()=>document.getElementById('fileImport').click();
+document.getElementById('fileImport').onchange=(e)=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ try{ const inc=JSON.parse(r.result); Object.assign(db.daily,inc.daily||{}); Object.entries(inc.weekly||{}).forEach(([k,v])=>{ db.weekly[k]=Object.assign(db.weekly[k]||{},v); }); Object.assign(db.gates,inc.gates||{}); save(); buildToday(); buildWeekly(); alert('Imported & merged ✅'); }catch(err){ alert('Invalid file'); } }; r.readAsText(f); };
+document.getElementById('btnReset').onclick=()=>{ if(confirm('Delete ALL scoreboard data on this device?')){ db={daily:{},weekly:{},gates:{}}; save(); buildToday(); buildWeekly(); } };
+
+buildToday(); refreshHeader();
+</script>
+</body>
+</html>
